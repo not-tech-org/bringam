@@ -12,6 +12,10 @@ import { toggleWishlistItemApi } from "../../services/WishlistService";
 import { resolveStoreProductUuidFromPayload } from "../../services/CartService";
 import { showToast } from "../../components/utils/helperFunctions";
 import { getServerMessage } from "@/app/lib/apiFeedback";
+import {
+  getStoreProductImage,
+  PRODUCT_IMAGE_FALLBACK,
+} from "@/app/lib/storeProductImage";
 import { motion } from "framer-motion";
 import { getStoreById, getStoreProductsByStore } from "../../services/AuthService";
 import type { StoreProductResp } from "../../types/storeProduct";
@@ -65,6 +69,30 @@ const productVariants = {
     y: -2,
     scale: 1.02
   }
+};
+
+const StoreProductImage = ({ product }: { product: StoreProductResp }) => {
+  const resolvedImage = getStoreProductImage(product);
+  const [imageSrc, setImageSrc] = useState(resolvedImage);
+
+  useEffect(() => {
+    setImageSrc(resolvedImage);
+  }, [resolvedImage]);
+
+  return (
+    <Image
+      src={imageSrc}
+      alt={product.productName || "Store product"}
+      fill
+      sizes="(max-width: 767px) 50vw, 25vw"
+      className="rounded-t-lg object-cover"
+      onError={() => {
+        if (imageSrc !== PRODUCT_IMAGE_FALLBACK) {
+          setImageSrc(PRODUCT_IMAGE_FALLBACK);
+        }
+      }}
+    />
+  );
 };
 
 const StorePage = () => {
@@ -144,7 +172,7 @@ const StorePage = () => {
         storeName: store.name,
         name: product.productName || product.name,
         price: numericPrice,
-        image: (product.productImages && product.productImages[0]) || product.image || product.productImageUrl || product.imageUrl || "/images/placeholder.png",
+        image: getStoreProductImage(product),
         category: product.category || product.productCategory || "Product",
       });
 
@@ -458,9 +486,9 @@ const StorePage = () => {
               transition={{ type: "spring", duration: 0.5 }}
             >
               {storeProducts && storeProducts.length > 0 ? (
-                storeProducts.map((product: any) => (
+                storeProducts.map((product) => (
                 <motion.div 
-                  key={product.productUuid || product.id} 
+                  key={product.uuid}
                   className="bg-white rounded-lg border hover:shadow-md transition-shadow relative"
                   variants={productVariants}
                   whileHover="hover"
@@ -471,14 +499,14 @@ const StorePage = () => {
                       e.stopPropagation();
                       handleToggleWishlist(product);
                     }}
-                    disabled={addingToWishlist.has(product.productUuid || product.id || "")}
+                    disabled={addingToWishlist.has(product.productUuid)}
                     className="absolute top-2 right-2 z-10 p-2 bg-white rounded-full shadow-md hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     whileHover={{ scale: 1.1 }}
                     whileTap={{ scale: 0.9 }}
                   >
                     <FaHeart
                       className={`h-4 w-4 ${
-                        addingToWishlist.has(product.productUuid || product.id || "")
+                        addingToWishlist.has(product.productUuid)
                           ? "text-gray-400"
                           : "text-red-500"
                       }`}
@@ -486,22 +514,17 @@ const StorePage = () => {
                   </motion.button>
 
                   <Link
-                    href={`/product/${product.uuid || product.storeProductUuid || product.productUuid || product.id}`}
+                    href={`/product/${product.uuid}`}
                   >
                     <div className="cursor-pointer">
                   <div className="relative h-32 w-full">
-                    <Image
-                          src={(product.productImages && product.productImages[0]) || product.image || product.productImageUrl || product.imageUrl || "/images/placeholder.png"}
-                          alt={product.productName || product.name}
-                      fill
-                      className=" rounded-t-lg"
-                    />
+                    <StoreProductImage product={product} />
                   </div>
                   <div className="p-3">
                         <h4 className="font-medium text-sm text-gray-900 truncate hover:text-[#3c4948] transition-colors">
-                          {product.productName || product.name}
+                          {product.productName}
                         </h4>
-                        <p className="text-sm text-gray-600">{product.category || product.productCategory || "Product"}</p>
+                        <p className="text-sm text-gray-600">Product</p>
                         <p className="font-semibold text-blue-600 mt-1">
                           {product.price != null ? (typeof product.price === 'string' ? product.price : `₦${Number(product.price).toLocaleString()}`) : "Price not available"}
                         </p>

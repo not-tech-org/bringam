@@ -7,7 +7,19 @@ import type {
   StoreProductResponse,
 } from "../types/storeProduct";
 import type { CreateProductPayload } from "../types/product";
-import type { ApiResponse, StoreData, VendorDashboardData } from "../types";
+import type {
+  AccountView,
+  ApiResponse,
+  BecomeVendorPayload,
+  LoginResponseData,
+  PreferredViewPayload,
+  CreateStorePayload,
+  StoreCategory,
+  StoreData,
+  UpdateStorePayload,
+  UserProfileData,
+  VendorDashboardData,
+} from "../types";
 
 const baseUrl = () => {
   return process.env.NEXT_PUBLIC_API_URL;
@@ -65,8 +77,14 @@ export const signupApi = async (data: object) => {
   return response;
 };
 
-export const signinApi = async (data: object) => {
-  const response = await authApi.post("/login", data);
+export const signinApi = async (data: {
+  username: string;
+  password: string;
+}) => {
+  const response = await authApi.post<ApiResponse<LoginResponseData>>(
+    "/login",
+    data
+  );
   return response;
 };
 
@@ -100,7 +118,7 @@ export const resetPasswordApi = async (data: {
   return response;
 };
 
-export const createVendorStore = async (reqBody: object) => {
+export const createVendorStore = async (reqBody: CreateStorePayload) => {
   const response = await vendorApi.post<ApiResponse<StoreData>>(
     "/stores",
     reqBody
@@ -108,8 +126,26 @@ export const createVendorStore = async (reqBody: object) => {
   return response;
 };
 
-export const becomeVendorApi = async (data: object) => {
-  const response = await authApi.post("/customers/become-a-vendor", data);
+export const sendStoreEmailVerification = async (email: string) => {
+  const response = await vendorApi.post<ApiResponse<void>>(
+    "/stores/email-verification",
+    { email }
+  );
+  return response;
+};
+
+export const getStoreCategories = async () => {
+  const response = await vendorApi.get<ApiResponse<StoreCategory[]>>(
+    "/registration/vendor-categories"
+  );
+  return response;
+};
+
+export const becomeVendorApi = async (data: BecomeVendorPayload) => {
+  const response = await authApi.post<ApiResponse<string>>(
+    "/customers/become-a-vendor",
+    data
+  );
   return response;
 };
 
@@ -129,7 +165,18 @@ export const logoutApi = async () => {
 };
 
 export const getUserProfile = async () => {
-  const response = await authApi.get("/users/get-user-profile");
+  const response = await authApi.get<ApiResponse<UserProfileData>>(
+    "/users/get-user-profile"
+  );
+  return response;
+};
+
+export const updatePreferredView = async (view: AccountView) => {
+  const payload: PreferredViewPayload = { view };
+  const response = await authApi.put<ApiResponse<AccountView>>(
+    "/users/preferred-view",
+    payload
+  );
   return response;
 };
 
@@ -142,12 +189,27 @@ export const getAllStores = async (vendorUuid: string) => {
 };
 
 export const getStoreById = async (storeUuid: string) => {
-  const response = await vendorApi.get(`/stores/${storeUuid}`);
+  const response = await vendorApi.get<ApiResponse<StoreData>>(
+    `/stores/${storeUuid}`
+  );
   return response;
 };
 
-export const updateVendorStore = async (storeUuid: string, reqBody: object) => {
-  const response = await vendorApi.put(`/stores/${storeUuid}`, reqBody);
+export const getStoreForEdit = async (storeUuid: string) => {
+  const response = await vendorApi.get<ApiResponse<StoreData>>(
+    `/stores/${storeUuid}/edit-details`
+  );
+  return response;
+};
+
+export const updateVendorStore = async (
+  storeUuid: string,
+  reqBody: UpdateStorePayload
+) => {
+  const response = await vendorApi.put<ApiResponse<StoreData>>(
+    `/stores/${storeUuid}`,
+    reqBody
+  );
   return response;
 };
 

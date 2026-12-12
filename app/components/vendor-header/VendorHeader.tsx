@@ -21,6 +21,7 @@ export default function VendorHeader({ title }: VendorHeaderProps) {
   const {
     isVendorView,
     isVendorCapable,
+    isSwitchingView,
     userInitials,
     switchToCustomer,
     switchToVendor,
@@ -58,12 +59,26 @@ export default function VendorHeader({ title }: VendorHeaderProps) {
 
         {isVendorCapable && (
           <button
+            type="button"
             onClick={isVendorView ? switchToCustomer : switchToVendor}
-            className="flex items-center justify-between bg-black text-white gap-3 p-2 px-4 rounded-lg hover:bg-gray-800 transition-colors"
+            disabled={isSwitchingView}
+            aria-busy={isSwitchingView}
+            aria-label={
+              isSwitchingView
+                ? "Switching account view"
+                : isVendorView
+                ? "Switch to Customer"
+                : "Switch to Vendor"
+            }
+            className="flex items-center justify-between bg-black text-white gap-3 p-2 px-4 rounded-lg hover:bg-gray-800 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <RxExit />
+            <RxExit aria-hidden="true" />
             <p className="hidden sm:block">
-              {isVendorView ? "Switch to Customer" : "Switch to Vendor"}
+              {isSwitchingView
+                ? "Switching..."
+                : isVendorView
+                ? "Switch to Customer"
+                : "Switch to Vendor"}
             </p>
           </button>
         )}

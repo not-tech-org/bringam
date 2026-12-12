@@ -51,10 +51,29 @@ export interface ServerStoreProduct {
   productName: string;
   price: number;
   storeId?: number;
+  storeUuid?: string;
+  store?: ServerCartStore;
   vendorUuid?: string;
   productImages?: string[];
   availability?: string;
   noInStock?: number;
+}
+
+/** Selling store nested under storeProduct in GET /carts/get-user-cart. */
+export interface ServerCartStore {
+  id?: number;
+  uuid?: string;
+  createdAt?: string;
+  vendorUuid?: string;
+  name?: string;
+  description?: string;
+  phoneNumber?: string;
+  email?: string;
+  website?: string;
+  profilePhotoUrl?: string;
+  coverPhotoUrl?: string;
+  address?: string;
+  distanceMeters?: number;
 }
 
 /** Matches the API's CartResp schema. */

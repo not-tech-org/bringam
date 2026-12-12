@@ -48,7 +48,11 @@ export interface StoreProductResp {
   price: number;
   availability: StoreProductAvailability;
   productCode: string;
-  productImages: string[];
+  productImages?: string[];
+  /** Legacy single-image fields retained for older store-product records. */
+  productImageUrl?: string;
+  imageUrl?: string;
+  image?: string;
   reviews?: ReviewResp[];
   addedToWishlist?: boolean;
 }
