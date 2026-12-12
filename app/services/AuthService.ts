@@ -7,7 +7,12 @@ import type {
   StoreProductResponse,
 } from "../types/storeProduct";
 import type { CreateProductPayload } from "../types/product";
-import type { ApiResponse, StoreData, VendorDashboardData } from "../types";
+import type {
+  ApiResponse,
+  BecomeVendorPayload,
+  StoreData,
+  VendorDashboardData,
+} from "../types";
 
 const baseUrl = () => {
   return process.env.NEXT_PUBLIC_API_URL;
@@ -108,8 +113,11 @@ export const createVendorStore = async (reqBody: object) => {
   return response;
 };
 
-export const becomeVendorApi = async (data: object) => {
-  const response = await authApi.post("/customers/become-a-vendor", data);
+export const becomeVendorApi = async (data: BecomeVendorPayload) => {
+  const response = await authApi.post<ApiResponse<string>>(
+    "/customers/become-a-vendor",
+    data
+  );
   return response;
 };
 

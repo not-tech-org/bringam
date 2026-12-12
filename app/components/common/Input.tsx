@@ -25,6 +25,7 @@ type InputProps = {
   helperText?: string;
   min?: string | number;
   max?: string | number;
+  maxLength?: number;
   step?: string | number;
   autoComplete?: string;
 };
@@ -48,6 +49,7 @@ const Input: React.FC<InputProps> = ({
   helperText,
   min,
   max,
+  maxLength,
   step,
   autoComplete,
 }) => {
@@ -119,6 +121,7 @@ const Input: React.FC<InputProps> = ({
           onKeyDown={onKeyDown}
           min={min}
           max={max}
+          maxLength={maxLength}
           step={step}
           autoComplete={autoComplete}
           aria-invalid={Boolean(error)}

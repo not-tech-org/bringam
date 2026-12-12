@@ -26,6 +26,11 @@ export interface VendorData {
   isActive: boolean;
 }
 
+export interface BecomeVendorPayload {
+  businessName: string;
+  rcNumber?: string;
+}
+
 export interface LoadingState {
   isLoading: boolean;
   message?: string;

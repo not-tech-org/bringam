@@ -8,7 +8,7 @@ interface VendorContextType {
 interface StateType {
   email: string;
   businessName: string;
-  category: string;
+  rcNumber: string;
 }
 
 export const VendorContext = createContext<VendorContextType | undefined>(
@@ -19,10 +19,10 @@ export const OnVendorProvider = ({ children }: { children: ReactNode }) => {
   const [state, setState] = useState<StateType>({
     email: "",
     businessName: "",
-    category: "",
+    rcNumber: "",
   });
 
-  const { email, businessName, category } = state;
+  const { email, businessName, rcNumber } = state;
 
   const onChange = (e: ChangeEvent<HTMLInputElement>) => {
     setState((prevState) => ({
