@@ -17,6 +17,8 @@ export interface BestPerformingProduct {
 
 export interface VendorDashboardData {
   name?: string;
+  totalStores?: number;
+  totalProducts?: number;
   averageRevenue?: number;
   storeVisits?: number;
   orders?: number;

@@ -130,6 +130,16 @@ const DashboardPage = () => {
   const metrics = useMemo(
     () => [
       {
+        label: "Stores",
+        value: dashboardError ? "—" : dashboard?.totalStores ?? 0,
+        icon: MdOutlineStorefront,
+      },
+      {
+        label: "Products",
+        value: dashboardError ? "—" : dashboard?.totalProducts ?? 0,
+        icon: MdInventory2,
+      },
+      {
         label: "Average revenue",
         value: dashboardError
           ? "—"
@@ -218,13 +228,13 @@ const DashboardPage = () => {
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {Array.from({ length: 4 }).map((_, index) => (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, index) => (
                 <SkeletonOverviewCard key={index} />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {metrics.map(({ label, value, icon: Icon }) => (
                 <article key={label} className="rounded-xl border border-gray-200 bg-white p-5">
                   <div className="flex items-center justify-between gap-4">
