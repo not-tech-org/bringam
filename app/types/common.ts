@@ -26,6 +26,34 @@ export interface VendorData {
   isActive: boolean;
 }
 
+export type AccountView = "CUSTOMER" | "VENDOR";
+
+export interface CustomerProfileData {
+  uuid?: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  phoneNumber?: string;
+}
+
+export interface UserProfileData {
+  customerResp?: CustomerProfileData;
+  vendorResp?: VendorData | null;
+  preferredView?: AccountView;
+  verifiedEmail?: string;
+}
+
+export interface LoginResponseData {
+  access_token: string;
+  token_type?: string;
+  expires_in?: number;
+  scope?: string[];
+}
+
+export interface PreferredViewPayload {
+  view: AccountView;
+}
+
 export interface BecomeVendorPayload {
   businessName: string;
   rcNumber?: string;

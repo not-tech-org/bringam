@@ -8,7 +8,8 @@ import { OnboardingContext } from "@/app/contexts/OnboardingContext";
 import { signinApi, getUserProfile } from "@/app/services/AuthService";
 import { useRouter } from "next/navigation";
 import { validateEmail, showToast } from "../utils/helperFunctions";
-import { safeLocalStorage } from "@/app/lib/utils";
+import { getDefaultAccountRoute, safeLocalStorage } from "@/app/lib/utils";
+import { getServerMessage } from "@/app/lib/apiFeedback";
 import { motion } from "framer-motion";
 
 // Animation variants for subtle form interactions
@@ -86,43 +87,26 @@ const Signin = () => {
   const fetchUserProfile = async () => {
     try {
       const response = await getUserProfile();
+      const profileData = response.data.data;
 
-      // Extract customerResp from the response
-      if (response.data.data.customerResp) {
-        const customerData = response.data.data.customerResp;
+      if (profileData.customerResp) {
+        const customerData = profileData.customerResp;
 
-        // Save customer data to localStorage
         safeLocalStorage.setItem("customerData", JSON.stringify(customerData));
-
-        // Also save the full user details (keeping existing functionality)
-        safeLocalStorage.setItem(
-          "profileDetails",
-          JSON.stringify(response.data.data)
-        );
-
-        // Trigger custom event to notify UserContext of localStorage updates
-        window.dispatchEvent(new Event("userDataUpdated"));
-      }
-    } catch (error: any) {
-      console.error("Error fetching user profile:", error);
-
-      // Extract error message for user feedback
-      let errorMessage = "Failed to load user profile";
-      if (error?.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      } else if (error?.message) {
-        errorMessage = error.message;
       }
 
-      showToast(errorMessage, "warning");
+      safeLocalStorage.setItem("profileDetails", JSON.stringify(profileData));
+      window.dispatchEvent(new Event("userDataUpdated"));
+
+      return profileData;
+    } catch (error) {
+      showToast(
+        getServerMessage(error, "Failed to load user profile"),
+        "warning"
+      );
+
+      return null;
     }
-  };
-
-  // Determine appropriate route based on user type
-  const getDefaultRoute = () => {
-    // Always default to customer view first, regardless of vendor capabilities
-    // Users can switch to vendor view later if they want to
-    return "/all";
   };
 
   const onSignIn = async (e: React.FormEvent) => {
@@ -133,7 +117,9 @@ const Signin = () => {
 
     if (!validation.isValid) {
       // Show only one error message to avoid overwhelming the user
-      const errorKey = Object.keys(validation.errors)[0] as keyof typeof validation.errors;
+      const errorKey = Object.keys(
+        validation.errors
+      )[0] as keyof typeof validation.errors;
       if (errorKey && validation.errors[errorKey]) {
         showToast(validation.errors[errorKey]!, "error");
       }
@@ -156,23 +142,16 @@ const Signin = () => {
         secure: process.env.NODE_ENV === "production", // Use secure cookies in production
         sameSite: "strict", // Restrict cookie to same site
       });
-      
-      // Ensure user starts in customer view by default, even if they have vendor capabilities
+
       const userData = res.data.data;
-      const updatedUserData = {
-        ...userData,
-        scope: userData.scope?.filter((s: string) => s !== "VENDOR") || []
-      };
-      safeLocalStorage.setItem("userDetails", JSON.stringify(updatedUserData));
+      safeLocalStorage.setItem("userDetails", JSON.stringify(userData));
 
       // Show success message
       showToast(res.data.message || "Signed in successfully", "success");
 
       // Fetch user profile and save customer data
-      await fetchUserProfile();
-
-      // Get the appropriate route based on user type
-      const defaultRoute = getDefaultRoute();
+      const profileData = await fetchUserProfile();
+      const defaultRoute = getDefaultAccountRoute(profileData || undefined);
 
       // Redirect to appropriate route
       router.push(defaultRoute);

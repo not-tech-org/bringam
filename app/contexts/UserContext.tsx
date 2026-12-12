@@ -7,15 +7,21 @@ import {
   updateUserData,
   getUserTypeInfo,
   getInitials,
+  getDefaultAccountRoute,
 } from "@/app/lib/utils";
+import { updatePreferredView } from "@/app/services/AuthService";
+import { getServerMessage } from "@/app/lib/apiFeedback";
+import { showToast } from "@/app/components/utils/helperFunctions";
+import type { AccountView, UserProfileData } from "@/app/types";
 
 interface UserContextType {
   isVendorView: boolean;
   isVendorCapable: boolean;
+  isSwitchingView: boolean;
   userName: string;
   userInitials: string;
-  switchToCustomer: () => void;
-  switchToVendor: () => void;
+  switchToCustomer: () => Promise<void>;
+  switchToVendor: () => Promise<void>;
   getDefaultRoute: () => string;
   updateUserState: () => void;
 }
@@ -27,6 +33,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const [isVendorView, setIsVendorView] = useState(false);
   const [isVendorCapable, setIsVendorCapable] = useState(false);
+  const [isSwitchingView, setIsSwitchingView] = useState(false);
   const [userName, setUserName] = useState("User");
   const [userInitials, setUserInitials] = useState("U");
   const router = useRouter();
@@ -69,43 +76,45 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Get the appropriate default route based on user type
   const getDefaultRoute = () => {
-    // Always default to customer view first, regardless of vendor capabilities
-    // Users can switch to vendor view later if they want to
-    return "/all";
+    const { profileData } = getUserTypeInfo();
+    return getDefaultAccountRoute(profileData);
   };
 
-  const switchToCustomer = () => {
-    const currentUserData = JSON.parse(
-      safeLocalStorage.getItem("userDetails", '{"scope": []}')
-    );
+  const switchAccountView = async (view: AccountView) => {
+    if (isSwitchingView || (view === "VENDOR" && !isVendorCapable)) return;
 
-    const updatedUserData = {
-      ...currentUserData,
-      scope: currentUserData.scope?.filter((s: string) => s !== "VENDOR") || [],
-    };
+    setIsSwitchingView(true);
 
-    updateUserData("userDetails", updatedUserData);
-    router.push("/all");
+    try {
+      const response = await updatePreferredView(view);
+      const confirmedView =
+        response.data.data === "CUSTOMER" || response.data.data === "VENDOR"
+          ? response.data.data
+          : view;
+      const profileData = JSON.parse(
+        safeLocalStorage.getItem("profileDetails", "{}")
+      ) as UserProfileData;
+
+      updateUserData("profileDetails", {
+        ...profileData,
+        preferredView: confirmedView,
+      });
+      router.push(confirmedView === "VENDOR" ? "/dashboard" : "/all");
+    } catch (error) {
+      showToast(
+        getServerMessage(
+          error,
+          "Unable to switch account view. Please try again."
+        ),
+        "error"
+      );
+    } finally {
+      setIsSwitchingView(false);
+    }
   };
 
-  const switchToVendor = () => {
-    const currentUserData = JSON.parse(
-      safeLocalStorage.getItem("userDetails", '{"scope": []}')
-    );
-
-    const currentScope = currentUserData.scope || [];
-    const updatedScope = currentScope.includes("VENDOR")
-      ? currentScope
-      : [...currentScope, "VENDOR"];
-
-    const updatedUserData = {
-      ...currentUserData,
-      scope: updatedScope,
-    };
-
-    updateUserData("userDetails", updatedUserData);
-    router.push("/dashboard");
-  };
+  const switchToCustomer = () => switchAccountView("CUSTOMER");
+  const switchToVendor = () => switchAccountView("VENDOR");
 
   // Listen for localStorage changes to update state in real-time
   useEffect(() => {
@@ -132,6 +141,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       value={{
         isVendorView,
         isVendorCapable,
+        isSwitchingView,
         userName,
         userInitials,
         switchToCustomer,

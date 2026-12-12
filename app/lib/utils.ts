@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import type { AccountView, UserProfileData } from "@/app/types";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -43,6 +44,22 @@ export const updateUserData = (key: string, data: any) => {
   }
 };
 
+export const getPreferredAccountView = (
+  profileData: UserProfileData
+): AccountView => {
+  const isVendorCapable = Boolean(profileData?.vendorResp?.uuid);
+
+  return profileData?.preferredView === "VENDOR" && isVendorCapable
+    ? "VENDOR"
+    : "CUSTOMER";
+};
+
+export const getDefaultAccountRoute = (profileData?: UserProfileData) => {
+  return profileData && getPreferredAccountView(profileData) === "VENDOR"
+    ? "/dashboard"
+    : "/all";
+};
+
 // Helper function to get user type information
 export const getUserTypeInfo = () => {
   const userType = JSON.parse(
@@ -53,12 +70,13 @@ export const getUserTypeInfo = () => {
   );
 
   const vendorCapable = Boolean(profileData?.vendorResp?.uuid);
-  const vendorView =
-    vendorCapable && Boolean(userType?.scope?.includes("VENDOR"));
+  const preferredView = getPreferredAccountView(profileData);
+  const vendorView = preferredView === "VENDOR";
 
   return {
     vendorCapable,
     vendorView,
+    preferredView,
     userType,
     profileData,
   };

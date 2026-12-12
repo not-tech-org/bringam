@@ -8,9 +8,13 @@ import type {
 } from "../types/storeProduct";
 import type { CreateProductPayload } from "../types/product";
 import type {
+  AccountView,
   ApiResponse,
   BecomeVendorPayload,
+  LoginResponseData,
+  PreferredViewPayload,
   StoreData,
+  UserProfileData,
   VendorDashboardData,
 } from "../types";
 
@@ -70,8 +74,14 @@ export const signupApi = async (data: object) => {
   return response;
 };
 
-export const signinApi = async (data: object) => {
-  const response = await authApi.post("/login", data);
+export const signinApi = async (data: {
+  username: string;
+  password: string;
+}) => {
+  const response = await authApi.post<ApiResponse<LoginResponseData>>(
+    "/login",
+    data
+  );
   return response;
 };
 
@@ -137,7 +147,18 @@ export const logoutApi = async () => {
 };
 
 export const getUserProfile = async () => {
-  const response = await authApi.get("/users/get-user-profile");
+  const response = await authApi.get<ApiResponse<UserProfileData>>(
+    "/users/get-user-profile"
+  );
+  return response;
+};
+
+export const updatePreferredView = async (view: AccountView) => {
+  const payload: PreferredViewPayload = { view };
+  const response = await authApi.put<ApiResponse<AccountView>>(
+    "/users/preferred-view",
+    payload
+  );
   return response;
 };
 
