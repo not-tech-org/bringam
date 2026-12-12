@@ -160,8 +160,13 @@ const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
         const sp = apiItem.storeProduct || {};
         productId = sp.productUuid || sp.productId?.toString() || "";
         storeProductUuid = resolveStoreProductUuidFromPayload(sp) || "";
-        storeId = sp.storeId?.toString() || apiItem.cartUuid || "";
-        storeName = sp.productName || "Store";
+        storeId =
+          sp.store?.uuid ||
+          sp.storeUuid ||
+          sp.store?.id?.toString() ||
+          sp.storeId?.toString() ||
+          "";
+        storeName = sp.store?.name?.trim() || "Store";
         name = sp.productName || "";
         price = typeof sp.price === "number" ? sp.price : Number(sp.price) || 0;
         image = sp.productImages?.[0] || "";
