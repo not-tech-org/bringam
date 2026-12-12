@@ -1,8 +1,10 @@
 import React, { ChangeEvent, FormEvent, useState } from "react";
 import ReactSelect from "react-select";
+import { MdOutlineMarkEmailRead, MdVerified } from "react-icons/md";
 import Button from "../../common/Button";
 import Input from "../../common/Input";
 import TextArea from "../../common/TextArea";
+import { validateEmail } from "../../utils/helperFunctions";
 import type { City, Country, State, StoreFormData } from "../../../types";
 
 interface CreateStoreProps {
@@ -20,6 +22,14 @@ interface CreateStoreProps {
   onStateChange: (
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => void;
+  verifiedAccountEmail?: string;
+  requiresEmailVerification: boolean;
+  verificationCode: string;
+  verificationCodeSent: boolean;
+  sendingVerificationCode?: boolean;
+  onVerificationCodeChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onSendVerificationCode: () => void;
+  onUseAccountEmail: () => void;
 }
 
 const CreateStore: React.FC<CreateStoreProps> = ({
@@ -33,6 +43,14 @@ const CreateStore: React.FC<CreateStoreProps> = ({
   cities = [],
   onCountryChange,
   onStateChange,
+  verifiedAccountEmail = "",
+  requiresEmailVerification,
+  verificationCode,
+  verificationCodeSent,
+  sendingVerificationCode = false,
+  onVerificationCodeChange,
+  onSendVerificationCode,
+  onUseAccountEmail,
 }) => {
   const [emailError, setEmailError] = useState("");
   const {
@@ -47,8 +65,6 @@ const CreateStore: React.FC<CreateStoreProps> = ({
     state: stateValue,
     landmark,
   } = state;
-
-  const validateEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
   const handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
@@ -76,6 +92,8 @@ const CreateStore: React.FC<CreateStoreProps> = ({
       description.trim() &&
       phoneNumber.trim() &&
       validateEmail(email) &&
+      (!requiresEmailVerification ||
+        (verificationCodeSent && verificationCode.trim())) &&
       country &&
       stateValue &&
       city &&
@@ -139,10 +157,90 @@ const CreateStore: React.FC<CreateStoreProps> = ({
             onChange={handleEmailChange}
             placeholder="Enter email address"
             autoComplete="email"
+            maxLength={254}
             error={emailError}
             required
           />
         </div>
+
+        {email && validateEmail(email) && (
+          <div aria-live="polite">
+            {!requiresEmailVerification ? (
+              <div className="flex items-start gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-900">
+                <MdVerified
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0 text-xl text-green-700"
+                />
+                <div>
+                  <p className="text-sm font-semibold">Verified account email</p>
+                  <p className="mt-1 text-xs leading-5 text-green-800">
+                    This email is already verified on your BringAm account.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <MdOutlineMarkEmailRead
+                      aria-hidden="true"
+                      className="mt-0.5 shrink-0 text-xl text-primary"
+                    />
+                    <div>
+                      <p className="text-sm font-semibold text-gray-950">
+                        Verify this store email
+                      </p>
+                      <p className="mt-1 max-w-lg text-xs leading-5 text-gray-600">
+                        Send a one-time code to confirm this email belongs to your store.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onSendVerificationCode}
+                    disabled={sendingVerificationCode || loading}
+                    className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-primary px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-white focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {sendingVerificationCode
+                      ? "Sending..."
+                      : verificationCodeSent
+                      ? "Resend code"
+                      : "Send code"}
+                  </button>
+                </div>
+
+                {verifiedAccountEmail && (
+                  <button
+                    type="button"
+                    onClick={onUseAccountEmail}
+                    disabled={loading}
+                    className="mt-3 min-h-10 text-left text-xs font-semibold text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Use verified account email instead ({verifiedAccountEmail})
+                  </button>
+                )}
+
+                {verificationCodeSent && (
+                  <div className="mt-4 border-t border-gray-200 pt-4">
+                    <Input
+                      label="Verification code"
+                      helperText={`Enter the code sent to ${email.trim()}.`}
+                      type="text"
+                      name="emailVerificationCode"
+                      id="emailVerificationCode"
+                      value={verificationCode}
+                      onChange={onVerificationCodeChange}
+                      placeholder="Enter verification code"
+                      autoComplete="one-time-code"
+                      disabled={loading}
+                      required
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         <Input
           label="Website (optional)"

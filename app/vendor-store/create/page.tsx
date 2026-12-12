@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { MdArrowBack } from "react-icons/md";
 import CreateStore from "@/app/components/store/forms/CreateStore";
 import Wrapper from "@/app/components/wrapper/Wrapper";
-import { showToast } from "@/app/components/utils/helperFunctions";
+import {
+  showToast,
+  validateEmail,
+} from "@/app/components/utils/helperFunctions";
 import { getServerMessage } from "@/app/lib/apiFeedback";
 import {
   createVendorStore,
@@ -13,6 +16,7 @@ import {
   getCitiesByStateId,
   getStatesByCountryId,
   getUserProfile,
+  sendStoreEmailVerification,
 } from "@/app/services/AuthService";
 import type { City, Country, State, StoreFormData } from "@/app/types";
 
@@ -33,6 +37,8 @@ const initialState: StoreFormData = {
   active: true,
 };
 
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
 export default function CreateStorePage() {
   const router = useRouter();
   const [formData, setFormData] = useState<StoreFormData>(initialState);
@@ -41,6 +47,20 @@ export default function CreateStorePage() {
   const [states, setStates] = useState<State[]>([]);
   const [cities, setCities] = useState<City[]>([]);
   const [loading, setLoading] = useState(false);
+  const [sendingVerificationCode, setSendingVerificationCode] = useState(false);
+  const [verifiedAccountEmail, setVerifiedAccountEmail] = useState("");
+  const [verificationEmail, setVerificationEmail] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+
+  const normalizedEmail = normalizeEmail(formData.email);
+  const usesAccountEmail = Boolean(
+    verifiedAccountEmail &&
+      normalizedEmail === normalizeEmail(verifiedAccountEmail)
+  );
+  const requiresEmailVerification = Boolean(normalizedEmail && !usesAccountEmail);
+  const verificationCodeSent = Boolean(
+    requiresEmailVerification && verificationEmail === normalizedEmail
+  );
 
   useEffect(() => {
     const loadFormData = async () => {
@@ -50,7 +70,17 @@ export default function CreateStorePage() {
       ]);
 
       if (profileResult.status === "fulfilled") {
-        setVendorUuid(profileResult.value.data?.data?.vendorResp?.uuid || "");
+        const profile = profileResult.value.data?.data;
+        const accountEmail = profile?.verifiedEmail?.trim() || "";
+
+        setVendorUuid(profile?.vendorResp?.uuid || "");
+
+        if (accountEmail && validateEmail(accountEmail)) {
+          setVerifiedAccountEmail(accountEmail);
+          setFormData((current) =>
+            current.email ? current : { ...current, email: accountEmail }
+          );
+        }
       } else {
         showToast(
           getServerMessage(profileResult.reason, "Could not load your vendor profile."),
@@ -75,7 +105,46 @@ export default function CreateStorePage() {
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = event.target;
+
+    if (name === "email" && normalizeEmail(value) !== verificationEmail) {
+      setVerificationEmail("");
+      setVerificationCode("");
+    }
+
     setFormData((current) => ({ ...current, [name]: value }));
+  };
+
+  const handleUseAccountEmail = () => {
+    if (!verifiedAccountEmail) return;
+
+    setFormData((current) => ({ ...current, email: verifiedAccountEmail }));
+    setVerificationEmail("");
+    setVerificationCode("");
+  };
+
+  const handleSendVerificationCode = async () => {
+    if (!validateEmail(formData.email)) {
+      showToast("Enter a valid store email address first.", "error");
+      return;
+    }
+
+    try {
+      setSendingVerificationCode(true);
+      const response = await sendStoreEmailVerification(formData.email.trim());
+      setVerificationEmail(normalizedEmail);
+      setVerificationCode("");
+      showToast(
+        response.data?.message || "Verification code sent to the store email.",
+        "success"
+      );
+    } catch (error) {
+      showToast(
+        getServerMessage(error, "Could not send the verification code."),
+        "error"
+      );
+    } finally {
+      setSendingVerificationCode(false);
+    }
   };
 
   const handleCountryChange = async (
@@ -121,6 +190,16 @@ export default function CreateStorePage() {
       return;
     }
 
+    if (requiresEmailVerification && !verificationCodeSent) {
+      showToast("Send a verification code to the store email first.", "error");
+      return;
+    }
+
+    if (requiresEmailVerification && !verificationCode.trim()) {
+      showToast("Enter the verification code sent to the store email.", "error");
+      return;
+    }
+
     try {
       setLoading(true);
       const response = await createVendorStore({
@@ -128,7 +207,10 @@ export default function CreateStorePage() {
         name: formData.name,
         description: formData.description,
         phoneNumber: formData.phoneNumber,
-        email: formData.email,
+        email: formData.email.trim(),
+        ...(requiresEmailVerification
+          ? { emailVerificationCode: verificationCode.trim() }
+          : {}),
         website: formData.website,
         address: {
           city: Number(formData.city),
@@ -184,6 +266,16 @@ export default function CreateStorePage() {
           cities={cities}
           onCountryChange={handleCountryChange}
           onStateChange={handleStateChange}
+          verifiedAccountEmail={verifiedAccountEmail}
+          requiresEmailVerification={requiresEmailVerification}
+          verificationCode={verificationCode}
+          verificationCodeSent={verificationCodeSent}
+          sendingVerificationCode={sendingVerificationCode}
+          onVerificationCodeChange={(event) =>
+            setVerificationCode(event.target.value)
+          }
+          onSendVerificationCode={handleSendVerificationCode}
+          onUseAccountEmail={handleUseAccountEmail}
         />
       </div>
     </Wrapper>

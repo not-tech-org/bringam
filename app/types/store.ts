@@ -32,6 +32,20 @@ export interface StoreFormData {
   active: boolean;
 }
 
+export interface CreateStorePayload {
+  vendorUuid: string;
+  name: string;
+  description: string;
+  phoneNumber: string;
+  email: string;
+  emailVerificationCode?: string;
+  website: string;
+  address: StoreAddress;
+  profilePhotoUrl: string;
+  coverPhotoUrl: string;
+  active: boolean;
+}
+
 export interface StoreData {
   id?: string;
   uuid?: string;

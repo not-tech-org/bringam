@@ -13,6 +13,7 @@ import type {
   BecomeVendorPayload,
   LoginResponseData,
   PreferredViewPayload,
+  CreateStorePayload,
   StoreData,
   UserProfileData,
   VendorDashboardData,
@@ -115,10 +116,18 @@ export const resetPasswordApi = async (data: {
   return response;
 };
 
-export const createVendorStore = async (reqBody: object) => {
+export const createVendorStore = async (reqBody: CreateStorePayload) => {
   const response = await vendorApi.post<ApiResponse<StoreData>>(
     "/stores",
     reqBody
+  );
+  return response;
+};
+
+export const sendStoreEmailVerification = async (email: string) => {
+  const response = await vendorApi.post<ApiResponse<string>>(
+    "/stores/email-verification",
+    { email }
   );
   return response;
 };
