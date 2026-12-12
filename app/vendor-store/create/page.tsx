@@ -14,11 +14,18 @@ import {
   createVendorStore,
   getAllCountries,
   getCitiesByStateId,
+  getStoreCategories,
   getStatesByCountryId,
   getUserProfile,
   sendStoreEmailVerification,
 } from "@/app/services/AuthService";
-import type { City, Country, State, StoreFormData } from "@/app/types";
+import type {
+  City,
+  Country,
+  State,
+  StoreCategory,
+  StoreFormData,
+} from "@/app/types";
 
 const initialState: StoreFormData = {
   name: "",
@@ -26,6 +33,7 @@ const initialState: StoreFormData = {
   phoneNumber: "",
   email: "",
   website: "",
+  category: "",
   country: "",
   street: "",
   city: "",
@@ -44,6 +52,7 @@ export default function CreateStorePage() {
   const [formData, setFormData] = useState<StoreFormData>(initialState);
   const [vendorUuid, setVendorUuid] = useState("");
   const [countries, setCountries] = useState<Country[]>([]);
+  const [categories, setCategories] = useState<StoreCategory[]>([]);
   const [states, setStates] = useState<State[]>([]);
   const [cities, setCities] = useState<City[]>([]);
   const [loading, setLoading] = useState(false);
@@ -64,10 +73,12 @@ export default function CreateStorePage() {
 
   useEffect(() => {
     const loadFormData = async () => {
-      const [profileResult, countriesResult] = await Promise.allSettled([
-        getUserProfile(),
-        getAllCountries(),
-      ]);
+      const [profileResult, countriesResult, categoriesResult] =
+        await Promise.allSettled([
+          getUserProfile(),
+          getAllCountries(),
+          getStoreCategories(),
+        ]);
 
       if (profileResult.status === "fulfilled") {
         const profile = profileResult.value.data?.data;
@@ -93,6 +104,15 @@ export default function CreateStorePage() {
       } else {
         showToast(
           getServerMessage(countriesResult.reason, "Could not load countries."),
+          "error"
+        );
+      }
+
+      if (categoriesResult.status === "fulfilled") {
+        setCategories(categoriesResult.value.data?.data || []);
+      } else {
+        showToast(
+          getServerMessage(categoriesResult.reason, "Could not load store categories."),
           "error"
         );
       }
@@ -190,6 +210,11 @@ export default function CreateStorePage() {
       return;
     }
 
+    if (!formData.category) {
+      showToast("Select a store category.", "error");
+      return;
+    }
+
     if (requiresEmailVerification && !verificationCodeSent) {
       showToast("Send a verification code to the store email first.", "error");
       return;
@@ -212,6 +237,7 @@ export default function CreateStorePage() {
           ? { emailVerificationCode: verificationCode.trim() }
           : {}),
         website: formData.website,
+        category: formData.category,
         address: {
           city: Number(formData.city),
           country: Number(formData.country),
@@ -261,6 +287,7 @@ export default function CreateStorePage() {
           onChange={handleChange}
           onCancel={() => router.push("/vendor-store")}
           loading={loading}
+          categories={categories}
           countries={countries}
           states={states}
           cities={cities}

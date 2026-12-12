@@ -14,6 +14,7 @@ import type {
   LoginResponseData,
   PreferredViewPayload,
   CreateStorePayload,
+  StoreCategory,
   StoreData,
   UpdateStorePayload,
   UserProfileData,
@@ -129,6 +130,13 @@ export const sendStoreEmailVerification = async (email: string) => {
   const response = await vendorApi.post<ApiResponse<void>>(
     "/stores/email-verification",
     { email }
+  );
+  return response;
+};
+
+export const getStoreCategories = async () => {
+  const response = await vendorApi.get<ApiResponse<StoreCategory[]>>(
+    "/registration/vendor-categories"
   );
   return response;
 };

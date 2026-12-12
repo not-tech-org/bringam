@@ -19,7 +19,7 @@ export interface StoreFormData {
   phoneNumber: string;
   email: string;
   website: string;
-  category?: string;
+  category: string;
   country: string;
   street: string;
   city: string;
@@ -40,6 +40,7 @@ export interface CreateStorePayload {
   email: string;
   emailVerificationCode?: string;
   website: string;
+  category: string;
   address: StoreAddress;
   profilePhotoUrl: string;
   coverPhotoUrl: string;
@@ -48,8 +49,14 @@ export interface CreateStorePayload {
 
 export type UpdateStorePayload = Omit<
   CreateStorePayload,
-  "emailVerificationCode"
->;
+  "category" | "emailVerificationCode"
+> & { category?: string };
+
+export interface StoreCategory {
+  uuid: string;
+  code: string;
+  name: string;
+}
 
 export interface StoreData {
   id?: string;

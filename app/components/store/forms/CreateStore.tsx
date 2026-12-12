@@ -5,7 +5,13 @@ import Button from "../../common/Button";
 import Input from "../../common/Input";
 import TextArea from "../../common/TextArea";
 import { validateEmail } from "../../utils/helperFunctions";
-import type { City, Country, State, StoreFormData } from "../../../types";
+import type {
+  City,
+  Country,
+  State,
+  StoreCategory,
+  StoreFormData,
+} from "../../../types";
 
 interface CreateStoreProps {
   handleSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -13,6 +19,7 @@ interface CreateStoreProps {
   onCancel: () => void;
   state: StoreFormData;
   loading?: boolean;
+  categories?: StoreCategory[];
   countries?: Country[];
   states?: State[];
   cities?: City[];
@@ -38,6 +45,7 @@ const CreateStore: React.FC<CreateStoreProps> = ({
   onCancel,
   state,
   loading = false,
+  categories = [],
   countries = [],
   states = [],
   cities = [],
@@ -59,6 +67,7 @@ const CreateStore: React.FC<CreateStoreProps> = ({
     phoneNumber,
     email,
     website,
+    category,
     country,
     street,
     city,
@@ -92,6 +101,7 @@ const CreateStore: React.FC<CreateStoreProps> = ({
       description.trim() &&
       phoneNumber.trim() &&
       validateEmail(email) &&
+      category &&
       (!requiresEmailVerification ||
         (verificationCodeSent && verificationCode.trim())) &&
       country &&
@@ -124,6 +134,44 @@ const CreateStore: React.FC<CreateStoreProps> = ({
           autoComplete="organization"
           required
         />
+
+        <div>
+          <label className="mb-2 block text-base font-semibold text-black3" htmlFor="category">
+            Store category
+          </label>
+          <ReactSelect
+            inputId="category"
+            name="category"
+            value={
+              category
+                ? {
+                    value: category,
+                    label: categories.find((item) => item.uuid === category)?.name,
+                  }
+                : null
+            }
+            onChange={(option) => {
+              const event = {
+                target: { name: "category", value: option?.value || "" },
+              } as ChangeEvent<HTMLInputElement>;
+              onChange(event);
+            }}
+            options={categories.map((item) => ({
+              value: item.uuid,
+              label: item.name,
+            }))}
+            placeholder="Select a store category"
+            noOptionsMessage={() => "No categories available"}
+            isSearchable
+            isClearable
+            isDisabled={loading}
+            aria-required="true"
+            classNamePrefix="react-select"
+          />
+          <p className="mt-2 text-sm text-gray-500">
+            Choose the category that best describes what this store offers.
+          </p>
+        </div>
 
         <TextArea
           label="Description"
