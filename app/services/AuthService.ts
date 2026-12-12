@@ -15,6 +15,7 @@ import type {
   PreferredViewPayload,
   CreateStorePayload,
   StoreData,
+  UpdateStorePayload,
   UserProfileData,
   VendorDashboardData,
 } from "../types";
@@ -125,7 +126,7 @@ export const createVendorStore = async (reqBody: CreateStorePayload) => {
 };
 
 export const sendStoreEmailVerification = async (email: string) => {
-  const response = await vendorApi.post<ApiResponse<string>>(
+  const response = await vendorApi.post<ApiResponse<void>>(
     "/stores/email-verification",
     { email }
   );
@@ -180,12 +181,27 @@ export const getAllStores = async (vendorUuid: string) => {
 };
 
 export const getStoreById = async (storeUuid: string) => {
-  const response = await vendorApi.get(`/stores/${storeUuid}`);
+  const response = await vendorApi.get<ApiResponse<StoreData>>(
+    `/stores/${storeUuid}`
+  );
   return response;
 };
 
-export const updateVendorStore = async (storeUuid: string, reqBody: object) => {
-  const response = await vendorApi.put(`/stores/${storeUuid}`, reqBody);
+export const getStoreForEdit = async (storeUuid: string) => {
+  const response = await vendorApi.get<ApiResponse<StoreData>>(
+    `/stores/${storeUuid}/edit-details`
+  );
+  return response;
+};
+
+export const updateVendorStore = async (
+  storeUuid: string,
+  reqBody: UpdateStorePayload
+) => {
+  const response = await vendorApi.put<ApiResponse<StoreData>>(
+    `/stores/${storeUuid}`,
+    reqBody
+  );
   return response;
 };
 

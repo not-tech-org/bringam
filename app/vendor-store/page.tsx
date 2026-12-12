@@ -9,7 +9,7 @@ import ConfirmationModal from "../components/common/ConfirmationModal";
 import {
   getUserProfile,
   getAllStores,
-  getStoreById,
+  getStoreForEdit,
   updateVendorStore,
   deactivateVendorStore,
   getAllCountries,
@@ -21,6 +21,36 @@ import Link from "next/link";
 import StoreCardMenu from "../components/common/StoreCardMenu";
 import { StoreFormData, StoreData, Country, State, City } from "../types";
 import { SkeletonCard } from "../components/common/Skeleton";
+import { showToast } from "../components/utils/helperFunctions";
+import { getServerMessage } from "../lib/apiFeedback";
+
+const createEmptyEditState = (): StoreFormData => ({
+  name: "",
+  description: "",
+  phoneNumber: "",
+  email: "",
+  website: "",
+  category: "",
+  country: "",
+  street: "",
+  city: "",
+  lga: "",
+  state: "",
+  landmark: "",
+  address: {
+    city: 0,
+    country: 0,
+    landmark: "",
+    lga: "",
+    state: 0,
+    street: "",
+    longitude: 0,
+    latitude: 0,
+  },
+  profilePhotoUrl: "",
+  coverPhotoUrl: "",
+  active: true,
+});
 
 const VendorStore = () => {
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -43,34 +73,9 @@ const VendorStore = () => {
   const closeEditModal = () => {
     setIsEditOpen(false);
     setEditingStoreId("");
-    // Reset edit state to initial values
-    setEditState({
-      name: "",
-      description: "",
-      phoneNumber: "",
-      email: "",
-      website: "",
-      category: "",
-      country: "",
-      street: "",
-      city: "",
-      lga: "",
-      state: "",
-      landmark: "",
-      address: {
-        city: 0,
-        country: 0,
-        landmark: "",
-        lga: "",
-        state: 0,
-        street: "",
-        longitude: 0,
-        latitude: 0,
-      },
-      profilePhotoUrl: "",
-      coverPhotoUrl: "",
-      active: true,
-    });
+    setEditState(createEmptyEditState());
+    setStates([]);
+    setCities([]);
   };
 
   const openDeactivateModal = () => setIsDeactivateOpen(true);
@@ -80,33 +85,9 @@ const VendorStore = () => {
     setDeactivatingStoreName("");
   };
 
-  const [editState, setEditState] = useState<StoreFormData>({
-    name: "",
-    description: "",
-    phoneNumber: "",
-    email: "",
-    website: "",
-    category: "",
-    country: "",
-    street: "",
-    city: "",
-    lga: "",
-    state: "",
-    landmark: "",
-    address: {
-      city: 0,
-      country: 0,
-      landmark: "",
-      lga: "",
-      state: 0,
-      street: "",
-      longitude: 0,
-      latitude: 0,
-    },
-    profilePhotoUrl: "",
-    coverPhotoUrl: "",
-    active: true,
-  });
+  const [editState, setEditState] = useState<StoreFormData>(
+    createEmptyEditState
+  );
 
   const onEditChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -128,19 +109,19 @@ const VendorStore = () => {
       email: editState.email,
       website: editState.website,
       address: {
-        city: parseInt(editState.city) || Math.floor(Math.random() * 1000) + 1, // Use selected city ID
-        country:
-          parseInt(editState.country) || Math.floor(Math.random() * 100) + 1, // Use selected country ID
+        ...editState.address,
+        city: Number(editState.city),
+        country: Number(editState.country),
         landmark: editState.landmark,
         lga: editState.lga,
-        state: parseInt(editState.state) || Math.floor(Math.random() * 100) + 1, // Use selected state ID
+        state: Number(editState.state),
         street: editState.street,
-        longitude: 0, // Default to 0, can be updated later
-        latitude: 0, // Default to 0, can be updated later
+        longitude: editState.address?.longitude ?? 0,
+        latitude: editState.address?.latitude ?? 0,
       },
-      profilePhotoUrl: "",
-      coverPhotoUrl: "",
-      active: true,
+      profilePhotoUrl: editState.profilePhotoUrl,
+      coverPhotoUrl: editState.coverPhotoUrl,
+      active: editState.active,
     };
 
     try {
@@ -152,7 +133,7 @@ const VendorStore = () => {
         await fetchVendorStores(vendorUuid);
       }
 
-      // Don't close modal here - let the EditStore component handle success
+      return response.data.message;
     } catch (error) {
       console.error("Error updating vendor store:", error);
       throw error; // Re-throw to let the EditStore component handle the error
@@ -164,11 +145,10 @@ const VendorStore = () => {
   const handleEditStore = async (storeId: string) => {
     try {
       setEditingStoreId(storeId);
-      // Fetch store details to pre-fill the form
-      const response = await getStoreById(storeId);
-      const storeData = response.data.data || response.data;
+      const response = await getStoreForEdit(storeId);
+      const storeData = response.data.data;
+      const address = storeData.address;
 
-      // Pre-fill the edit form with existing store data
       setEditState({
         name: storeData.name || "",
         description: storeData.description || "",
@@ -176,40 +156,45 @@ const VendorStore = () => {
         email: storeData.email || "",
         website: storeData.website || "",
         category: storeData.category || "",
-        country: storeData.address?.country?.toString() || "",
-        street: storeData.address?.street || "",
-        city: storeData.address?.city?.toString() || "",
-        lga: storeData.address?.lga || "",
-        state: storeData.address?.state?.toString() || "",
-        landmark: storeData.address?.landmark || "",
+        country: address?.country?.toString() || "",
+        street: address?.street || "",
+        city: address?.city?.toString() || "",
+        lga: address?.lga || "",
+        state: address?.state?.toString() || "",
+        landmark: address?.landmark || "",
         address: {
-          city: storeData.address?.city || 0,
-          country: storeData.address?.country || 0,
-          landmark: storeData.address?.landmark || "",
-          lga: storeData.address?.lga || "",
-          state: storeData.address?.state || 0,
-          street: storeData.address?.street || "",
-          longitude: storeData.address?.longitude || 0,
-          latitude: storeData.address?.latitude || 0,
+          uuid: address?.uuid,
+          entityUuid: address?.entityUuid,
+          city: address?.city || 0,
+          country: address?.country || 0,
+          landmark: address?.landmark || "",
+          lga: address?.lga || "",
+          state: address?.state || 0,
+          street: address?.street || "",
+          longitude: address?.longitude ?? 0,
+          latitude: address?.latitude ?? 0,
         },
         profilePhotoUrl: storeData.profilePhotoUrl || "",
         coverPhotoUrl: storeData.coverPhotoUrl || "",
         active: storeData.active !== undefined ? storeData.active : true,
       });
 
-      // Fetch states if country is available
-      if (storeData.address?.country) {
-        await fetchStates(storeData.address.country);
+      if (address?.country) {
+        await fetchStates(address.country);
       }
 
-      // Fetch cities if state is available
-      if (storeData.address?.state) {
-        await fetchCities(storeData.address.state);
+      if (address?.state) {
+        await fetchCities(address.state);
       }
 
       openEditModal();
     } catch (error) {
       console.error("Error fetching store details for edit:", error);
+      setEditingStoreId("");
+      showToast(
+        getServerMessage(error, "Could not load the store details."),
+        "error"
+      );
     }
   };
 

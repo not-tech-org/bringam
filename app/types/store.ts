@@ -46,6 +46,11 @@ export interface CreateStorePayload {
   active: boolean;
 }
 
+export type UpdateStorePayload = Omit<
+  CreateStorePayload,
+  "emailVerificationCode"
+>;
+
 export interface StoreData {
   id?: string;
   uuid?: string;

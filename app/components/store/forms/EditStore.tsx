@@ -1,20 +1,19 @@
-import Image from "next/image";
 import React, { ChangeEvent, useState } from "react";
 import Input from "../../common/Input";
-import Select from "../../common/Select";
 import Button from "../../common/Button";
 import ReactSelect from "react-select";
-import { showToast } from "../../utils/helperFunctions";
+import { showToast, validateEmail } from "../../utils/helperFunctions";
+import type { City, Country, State, StoreFormData } from "../../../types";
 
 interface EditStoreProps {
-  handleSubmit: () => Promise<void>;
+  handleSubmit: () => Promise<string | undefined>;
   onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   onClose: () => void;
-  state: any;
+  state: StoreFormData;
   loading?: boolean;
-  countries?: any[];
-  states?: any[];
-  cities?: any[];
+  countries?: Country[];
+  states?: State[];
+  cities?: City[];
   onCountryChange?: (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => void;
@@ -42,7 +41,6 @@ const EditStore: React.FC<EditStoreProps> = ({
   const {
     name,
     description,
-    category,
     phoneNumber,
     email,
     website,
@@ -53,11 +51,6 @@ const EditStore: React.FC<EditStoreProps> = ({
     state: stateValue,
     landmark,
   } = state;
-
-  const validateEmail = (email: string) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-  };
 
   const handleEmailChange = (e: ChangeEvent<HTMLInputElement>) => {
     const emailValue = e.target.value;
@@ -76,18 +69,26 @@ const EditStore: React.FC<EditStoreProps> = ({
       description &&
       phoneNumber &&
       email &&
-      validateEmail(email) &&
-      category
+      validateEmail(email)
     );
   };
 
+  const canUpdateStore = Boolean(
+    country && stateValue && city && street?.trim()
+  );
+
   const handleUpdateStore = async () => {
+    if (!canUpdateStore) {
+      showToast("Complete the store address before updating.", "error");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      await handleSubmit();
+      const successMessage = await handleSubmit();
       // Only move to success step if the API call succeeds
       setStep(2);
-      showToast("Store updated successfully!", "success");
+      showToast(successMessage || "Store updated successfully!", "success");
 
       // Auto-close modal after showing success for 2 seconds
       setTimeout(() => {
@@ -109,16 +110,6 @@ const EditStore: React.FC<EditStoreProps> = ({
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleSelectChange = (e: ChangeEvent<HTMLSelectElement>) => {
-    const syntheticEvent = {
-      target: {
-        name: e.target.name,
-        value: e.target.value,
-      },
-    } as ChangeEvent<HTMLInputElement>;
-    onChange(syntheticEvent);
   };
 
   return (
@@ -189,33 +180,6 @@ const EditStore: React.FC<EditStoreProps> = ({
                 placeholder="Enter your store's website"
                 className="border-gray-300 rounded w-100 mb-3"
               />
-              <div>
-                <Select
-                  label="Category"
-                  name="category"
-                  value={category}
-                  options={[
-                    { value: "electronics", label: "Electronics" },
-                    { value: "fashion", label: "Fashion & Clothing" },
-                    { value: "food", label: "Food & Beverages" },
-                    { value: "health", label: "Health & Beauty" },
-                    { value: "home", label: "Home & Garden" },
-                    { value: "sports", label: "Sports & Fitness" },
-                    { value: "books", label: "Books & Media" },
-                    { value: "automotive", label: "Automotive" },
-                    { value: "toys", label: "Toys & Games" },
-                    { value: "jewelry", label: "Jewelry & Accessories" },
-                    { value: "pets", label: "Pet Supplies" },
-                    { value: "office", label: "Office & Business" },
-                    { value: "crafts", label: "Arts & Crafts" },
-                    { value: "services", label: "Services" },
-                    { value: "other", label: "Other" },
-                  ]}
-                  onChange={handleSelectChange}
-                  required
-                  placeholder="Select a category"
-                />
-              </div>
               <div className="flex items-center justify-between gap-8">
                 <Button
                   type="button"
@@ -414,7 +378,7 @@ const EditStore: React.FC<EditStoreProps> = ({
                   type="button"
                   primary
                   onClick={handleUpdateStore}
-                  disabled={loading || isSubmitting}
+                  disabled={loading || isSubmitting || !canUpdateStore}
                 >
                   {isSubmitting ? "Updating..." : "Update Store"}
                 </Button>
